@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Auriel Video — Geração de Vídeo IA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syncopate:wght@400;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #04050a;
+  --bg2: #080c14;
+  --bg3: #0d1220;
+  --bg4: #121829;
+  --border: rgba(255,255,255,0.06);
+  --border2: rgba(255,255,255,0.12);
+  --gold: #c8a96e;
+  --gold2: #e8cc94;
+  --gold-dim: rgba(200,169,110,0.1);
+  --cyan: #00d4ff;
+  --cyan-dim: rgba(0,212,255,0.08);
+  --text: #e8eaf0;
+  --text2: #7a7f94;
+  --text3: #3a3f54;
+  --green: #00ff88;
+  --red: #ff4466;
+  --mono: 'DM Sans', sans-serif;
+  --display: 'Syncopate', sans-serif;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--mono);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* BG EFFECTS */
+.bg-grid {
+  position: fixed; inset: 0; z-index: 0;
+  background-image:
+    linear-gradient(rgba(0,212,255,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,212,255,0.025) 1px, transparent 1px);
+  background-size: 60px 60px;
+  pointer-events: none;
+}
+.bg-glow {
+  position: fixed; z-index: 0; pointer-events: none;
+  border-radius: 50%; filter: blur(120px);
+}
+.bg-glow-1 { width:700px;height:500px;background:rgba(0,212,255,0.06);top:-200px;left:-200px;animation:drift1 18s ease-in-out infinite alternate; }
+.bg-glow-2 { width:500px;height:400px;background:rgba(200,169,110,0.05);bottom:-100px;right:-100px;animation:drift2 22s ease-in-out infinite alternate; }
+@keyframes drift1 { from{transform:translate(0,0);} to{transform:translate(80px,40px);} }
+@keyframes drift2 { from{transform:translate(0,0);} to{transform:translate(-60px,-30px);} }
+
+/* LAYOUT */
+.app { position:relative; z-index:1; display:flex; flex-direction:column; min-height:100vh; }
+
+/* HEADER */
+header {
+  padding: 20px 40px;
+  display: flex; align-items:center; justify-content:space-between;
+  border-bottom: 1px solid var(--border);
+  background: rgba(4,5,10,0.8);
+  backdrop-filter: blur(20px);
+  position: sticky; top:0; z-index:100;
+}
+.logo {
+  display: flex; align-items:center; gap:12px;
+}
+.logo-mark {
+  width:38px; height:38px; border-radius:10px;
+  background: linear-gradient(135deg, var(--cyan), #0066aa);
+  display:flex; align-items:center; justify-content:center;
+  font-size:18px;
+  box-shadow: 0 0 30px rgba(0,212,255,0.35);
+  animation: logoPulse 4s ease-in-out infinite;
+}
+@keyframes logoPulse {
+  0%,100%{box-shadow:0 0 30px rgba(0,212,255,0.35);}
+  50%{box-shadow:0 0 50px rgba(0,212,255,0.55);}
+}
+.logo-text {
+  font-family: var(--display);
+  font-size: 14px; font-weight:700;
+  letter-spacing: 0.15em;
+  color: var(--text);
+}
+.logo-text span { color: var(--cyan); }
+
+.header-right { display:flex; align-items:center; gap:16px; }
+.model-select {
+  background: var(--bg3);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 7px 12px;
+  outline: none;
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23555'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  padding-right: 28px;
+}
+.model-select:focus { border-color: rgba(0,212,255,0.4); }
+
+.status-pill {
+  display:flex; align-items:center; gap:7px;
+  padding: 6px 12px; border-radius:20px;
+  background: rgba(0,255,136,0.08);
+  border: 1px solid rgba(0,255,136,0.2);
+  font-size: 11px; color: var(--green);
+}
+.status-dot {
+  width:6px; height:6px; border-radius:50%;
+  background: var(--green);
+  box-shadow: 0 0 6px var(--green);
+  animation: blink 2s ease-in-out infinite;
+}
+@keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+
+/* HERO */
+.hero {
+  text-align: center;
+  padding: 80px 40px 60px;
+}
+.hero-badge {
+  display:inline-flex; align-items:center; gap:8px;
+  padding: 6px 16px; border-radius:20px;
+  background: var(--cyan-dim);
+  border: 1px solid rgba(0,212,255,0.2);
+  font-size: 11px; color: var(--cyan);
+  letter-spacing: 0.12em; text-transform:uppercase;
+  margin-bottom: 28px;
+}
+.hero h1 {
+  font-family: var(--display);
+  font-size: clamp(32px, 6vw, 64px);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1.1;
+  margin-bottom: 20px;
+  background: linear-gradient(135deg, #fff 30%, var(--cyan) 70%, var(--gold) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.hero p {
+  font-size: 15px; color: var(--text2);
+  max-width: 500px; margin: 0 auto 48px;
+  line-height: 1.75;
+}
+
+/* MAIN INPUT CARD */
+.input-card {
+  max-width: 860px; margin: 0 auto;
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  border-radius: 20px;
+  padding: 28px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5), 0 0 0 1px rgba(0,212,255,0.05);
+}
+
+.prompt-area {
+  position: relative; margin-bottom: 20px;
+}
+.prompt-label {
+  font-size: 10px; letter-spacing:0.16em; text-transform:uppercase;
+  color: var(--text3); margin-bottom: 10px; display:block;
+}
+.prompt-input {
+  width:100%;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px 18px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 14px;
+  resize: none;
+  outline: none;
+  min-height: 100px;
+  line-height: 1.65;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.prompt-input::placeholder { color: var(--text3); }
+.prompt-input:focus {
+  border-color: rgba(0,212,255,0.35);
+  box-shadow: 0 0 0 3px rgba(0,212,255,0.06);
+}
+
+/* CONTROLS ROW */
+.controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.ctrl-group { display:flex; flex-direction:column; gap:6px; }
+.ctrl-label {
+  font-size: 10px; letter-spacing:0.14em; text-transform:uppercase;
+  color: var(--text3);
+}
+.ctrl-select, .ctrl-input {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 8px 12px;
+  outline: none;
+  appearance: none;
+  width: 100%;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+.ctrl-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23555'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  padding-right: 28px;
+}
+.ctrl-select:focus, .ctrl-input:focus { border-color: rgba(0,212,255,0.35); }
+
+/* NEGATIVE PROMPT */
+.neg-prompt {
+  margin-bottom: 20px;
+}
+.neg-input {
+  width:100%;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text2);
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 10px 14px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.neg-input::placeholder { color: var(--text3); font-style:italic; }
+.neg-input:focus { border-color: rgba(255,68,102,0.3); }
+
+/* TOKEN INPUT */
+.token-row {
+  display:flex; align-items:center; gap:10px;
+  margin-bottom: 20px;
+  padding: 12px 16px;
+  background: rgba(200,169,110,0.06);
+  border: 1px solid rgba(200,169,110,0.15);
+  border-radius: 10px;
+}
+.token-icon { font-size:16px; flex-shrink:0; }
+.token-input {
+  flex:1;
+  background: none;
+  border: none;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12px;
+  outline: none;
+  letter-spacing: 0.04em;
+}
+.token-input::placeholder { color: var(--text3); }
+.token-save {
+  background: var(--gold-dim);
+  border: 1px solid rgba(200,169,110,0.25);
+  border-radius: 6px;
+  color: var(--gold);
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 5px 10px;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.token-save:hover { background: rgba(200,169,110,0.2); }
+
+/* GENERATE BUTTON */
+.generate-btn {
+  width:100%;
+  padding: 16px;
+  background: linear-gradient(135deg, #0088cc, #00aae8, #00ccff);
+  border: none;
+  border-radius: 12px;
+  color: #001a2e;
+  font-family: var(--display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  cursor: pointer;
+  transition: all 0.25s;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 4px 24px rgba(0,180,255,0.3);
+}
+.generate-btn::before {
+  content:'';
+  position:absolute; inset:0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.15), transparent);
+}
+.generate-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 36px rgba(0,180,255,0.45);
+}
+.generate-btn:disabled {
+  opacity:0.5; cursor:not-allowed; transform:none;
+}
+.generate-btn.loading {
+  background: linear-gradient(135deg, #005588, #0077bb);
+}
+
+/* PROGRESS */
+.progress-wrap {
+  display:none; margin-top:16px;
+}
+.progress-wrap.visible { display:block; }
+.progress-bar-bg {
+  height:3px; background:var(--bg4); border-radius:2px; overflow:hidden;
+}
+.progress-bar {
+  height:100%; background:linear-gradient(90deg, var(--cyan), var(--gold));
+  border-radius:2px; width:0;
+  transition: width 0.3s ease;
+  animation: progressShimmer 1.5s ease-in-out infinite;
+}
+@keyframes progressShimmer {
+  0%{filter:brightness(1);}
+  50%{filter:brightness(1.3);}
+  100%{filter:brightness(1);}
+}
+.progress-text {
+  font-size:11px; color:var(--text2); margin-top:8px;
+  display:flex; align-items:center; gap:8px;
+}
+.spinner {
+  width:12px; height:12px; border-radius:50%;
+  border:2px solid rgba(0,212,255,0.2);
+  border-top-color: var(--cyan);
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to{transform:rotate(360deg);} }
+
+/* OUTPUT SECTION */
+.output-section {
+  max-width:860px; margin:40px auto;
+  padding: 0 40px;
+}
+.output-grid {
+  display:grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  gap:20px;
+}
+
+/* VIDEO CARD */
+.video-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow:hidden;
+  transition: all 0.25s;
+  animation: cardIn 0.4s ease both;
+}
+@keyframes cardIn {
+  from{opacity:0;transform:translateY(20px);}
+  to{opacity:1;transform:translateY(0);}
+}
+.video-card:hover {
+  border-color: rgba(0,212,255,0.25);
+  box-shadow: 0 8px 40px rgba(0,0,0,0.4), 0 0 0 1px rgba(0,212,255,0.1);
+  transform: translateY(-2px);
+}
+.video-wrap {
+  position:relative; background:var(--bg);
+  aspect-ratio: 16/9;
+  display:flex; align-items:center; justify-content:center;
+}
+.video-wrap video {
+  width:100%; height:100%; object-fit:cover;
+}
+.video-placeholder {
+  display:flex; flex-direction:column; align-items:center; gap:10px;
+  color:var(--text3); font-size:12px;
+}
+.video-placeholder .icon { font-size:32px; opacity:0.4; }
+
+.video-loading {
+  position:absolute; inset:0;
+  display:flex; align-items:center; justify-content:center;
+  background:rgba(4,5,10,0.9);
+  flex-direction:column; gap:14px;
+}
+.video-loading .big-spinner {
+  width:48px; height:48px; border-radius:50%;
+  border:3px solid rgba(0,212,255,0.15);
+  border-top-color: var(--cyan);
+  animation: spin 1s linear infinite;
+}
+.video-loading p { font-size:12px; color:var(--text2); text-align:center; }
+.video-loading .step { font-size:10px; color:var(--text3); }
+
+.video-info {
+  padding:14px 16px;
+  border-top:1px solid var(--border);
+}
+.video-prompt {
+  font-size:12px; color:var(--text2); line-height:1.55;
+  margin-bottom:10px;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+.video-meta {
+  display:flex; align-items:center; justify-content:space-between;
+  font-size:10px; color:var(--text3);
+}
+.video-actions { display:flex; gap:6px; }
+.v-btn {
+  padding:5px 10px; border-radius:6px;
+  background:var(--bg3); border:1px solid var(--border);
+  color:var(--text2); font-family:var(--mono); font-size:10px;
+  cursor:pointer; transition:all 0.15s;
+  display:flex; align-items:center; gap:4px;
+  text-decoration:none;
+}
+.v-btn:hover { border-color:rgba(0,212,255,0.3); color:var(--cyan); }
+
+/* ERROR CARD */
+.error-card {
+  background:rgba(255,68,102,0.06);
+  border:1px solid rgba(255,68,102,0.2);
+  border-radius:12px; padding:16px 18px;
+  font-size:13px; color:var(--red);
+  display:flex; gap:10px; align-items:flex-start;
+  margin-top:16px;
+}
+
+/* MODELS INFO */
+.models-section {
+  max-width:860px; margin:0 auto 60px;
+  padding: 0 40px;
+}
+.models-title {
+  font-size:10px; letter-spacing:0.18em; text-transform:uppercase;
+  color:var(--text3); margin-bottom:14px;
+}
+.models-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+.model-card {
+  background:var(--bg2); border:1px solid var(--border);
+  border-radius:12px; padding:14px 16px;
+  cursor:pointer; transition:all 0.2s;
+}
+.model-card:hover, .model-card.active {
+  border-color:rgba(0,212,255,0.3);
+  background:rgba(0,212,255,0.04);
+}
+.model-card.active { border-color:var(--cyan); }
+.mc-name { font-size:12px; color:var(--text); font-weight:500; margin-bottom:4px; }
+.mc-desc { font-size:10px; color:var(--text3); line-height:1.5; }
+.mc-badge {
+  display:inline-block; margin-top:6px;
+  padding:2px 7px; border-radius:10px;
+  font-size:9px; letter-spacing:0.08em;
+  background:var(--cyan-dim); color:var(--cyan);
+  border:1px solid rgba(0,212,255,0.2);
+}
+
+/* HISTORY */
+.history-section {
+  max-width:860px; margin:0 auto 60px;
+  padding: 0 40px;
+}
+.history-title {
+  font-size:10px; letter-spacing:0.18em; text-transform:uppercase;
+  color:var(--text3); margin-bottom:14px;
+  display:flex; align-items:center; justify-content:space-between;
+}
+.clear-history {
+  background:none; border:none; color:var(--text3);
+  font-family:var(--mono); font-size:10px; cursor:pointer;
+  transition:color 0.15s;
+}
+.clear-history:hover { color:var(--red); }
+
+/* TOAST */
+.toast {
+  position:fixed; bottom:24px; right:24px; z-index:9999;
+  padding:12px 18px; border-radius:10px;
+  background:var(--bg3); border:1px solid var(--border2);
+  color:var(--text); font-size:12px; font-family:var(--mono);
+  box-shadow:0 8px 32px rgba(0,0,0,0.5);
+  transform:translateY(20px); opacity:0; transition:all 0.3s;
+  display:flex; align-items:center; gap:8px;
+}
+.toast.show{transform:translateY(0);opacity:1;}
+.toast.success{border-color:rgba(0,255,136,0.3);color:var(--green);}
+.toast.error{border-color:rgba(255,68,102,0.3);color:var(--red);}
+
+/* RESPONSIVE */
+@media(max-width:700px){
+  header{padding:14px 20px;}
+  .hero{padding:50px 20px 40px;}
+  .input-card{margin:0 20px;padding:20px;}
+  .controls{grid-template-columns:1fr 1fr;}
+  .output-section,.models-section,.history-section{padding:0 20px;}
+  .output-grid{grid-template-columns:1fr;}
+  .models-grid{grid-template-columns:1fr 1fr;}
+  .header-right .model-select{display:none;}
+}
+
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:4px;}
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="bg-glow bg-glow-1"></div>
+<div class="bg-glow bg-glow-2"></div>
+
+<div class="app">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">
+      <div class="logo-mark">▶</div>
+      <div>
+        <div class="logo-text">AURIEL <span>VIDEO</span></div>
+      </div>
+    </div>
+    <div class="header-right">
+      <select class="model-select" id="headerModel" onchange="syncModel()">
+        <option value="zeroscope">ZeroScope v2</option>
+        <option value="ltx">LTX-Video</option>
+        <option value="animatediff">AnimateDiff</option>
+        <option value="modelscope">ModelScope</option>
+      </select>
+      <div class="status-pill">
+        <div class="status-dot"></div>
+        HuggingFace
+      </div>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-badge">⚡ Powered by Open Source AI</div>
+    <h1>GERA VÍDEOS<br>COM INTELIGÊNCIA ARTIFICIAL</h1>
+    <p>Descreve o vídeo que imaginas. A IA gera-o em segundos — grátis, sem limites, powered by HuggingFace.</p>
+
+    <!-- MAIN INPUT CARD -->
+    <div class="input-card">
+
+      <!-- TOKEN -->
+      <div class="token-row">
+        <span class="token-icon">🔑</span>
+        <input class="token-input" type="password" id="hfToken"
+          placeholder="Cole o teu token HuggingFace aqui (hf_...)"
+          oninput="saveToken()">
+        <button class="token-save" onclick="testToken()">Testar</button>
+      </div>
+
+      <!-- PROMPT -->
+      <div class="prompt-area">
+        <span class="prompt-label">Prompt — Descreve o vídeo</span>
+        <textarea class="prompt-input" id="prompt" rows="3"
+          placeholder="Ex: Uma câmara a voar sobre montanhas cobertas de neve ao pôr do sol, cinematográfico, 4K, slow motion..."></textarea>
+      </div>
+
+      <!-- CONTROLS -->
+      <div class="controls">
+        <div class="ctrl-group">
+          <span class="ctrl-label">Modelo</span>
+          <select class="ctrl-select" id="modelSelect" onchange="syncModel()">
+            <option value="zeroscope" data-id="cerspense/zeroscope_v2_576w">ZeroScope v2 ⚡</option>
+            <option value="animatediff" data-id="guoyww/animatediff-motion-adapter-v1-5-2">AnimateDiff</option>
+            <option value="modelscope" data-id="damo-vilab/text-to-video-ms-1.7b">ModelScope 1.7B</option>
+          </select>
+        </div>
+        <div class="ctrl-group">
+          <span class="ctrl-label">Duração (frames)</span>
+          <select class="ctrl-select" id="numFrames">
+            <option value="16">16 frames (~1s)</option>
+            <option value="24" selected>24 frames (~2s)</option>
+            <option value="32">32 frames (~3s)</option>
+            <option value="48">48 frames (~4s)</option>
+          </select>
+        </div>
+        <div class="ctrl-group">
+          <span class="ctrl-label">Qualidade</span>
+          <select class="ctrl-select" id="numSteps">
+            <option value="20">Rápido (20 steps)</option>
+            <option value="30" selected>Equilibrado (30)</option>
+            <option value="50">Alta qualidade (50)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- NEGATIVE PROMPT -->
+      <div class="neg-prompt">
+        <span class="ctrl-label">Prompt negativo (opcional)</span>
+        <input class="neg-input" type="text" id="negPrompt"
+          placeholder="blurry, distorted, low quality, watermark, ugly...">
+      </div>
+
+      <!-- GENERATE -->
+      <button class="generate-btn" id="generateBtn" onclick="generateVideo()">
+        ▶ GERAR VÍDEO
+      </button>
+
+      <!-- PROGRESS -->
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-bar-bg">
+          <div class="progress-bar" id="progressBar"></div>
+        </div>
+        <div class="progress-text">
+          <div class="spinner"></div>
+          <span id="progressText">A processar o teu prompt...</span>
+        </div>
+      </div>
+
+      <div id="errorBox"></div>
+    </div>
+  </div>
+
+  <!-- OUTPUT -->
+  <div class="output-section" id="outputSection" style="display:none">
+    <div class="models-title" style="margin-bottom:16px">VÍDEOS GERADOS</div>
+    <div class="output-grid" id="outputGrid"></div>
+  </div>
+
+  <!-- MODELS INFO -->
+  <div class="models-section">
+    <div class="models-title">MODELOS DISPONÍVEIS</div>
+    <div class="models-grid">
+      <div class="model-card active" onclick="selectModel('zeroscope',this)">
+        <div class="mc-name">ZeroScope v2</div>
+        <div class="mc-desc">Rápido, sem marca de água. Ideal para testes e produção.</div>
+        <span class="mc-badge">RECOMENDADO</span>
+      </div>
+      <div class="model-card" onclick="selectModel('animatediff',this)">
+        <div class="mc-name">AnimateDiff</div>
+        <div class="mc-desc">Animações fluidas com estilos artísticos variados.</div>
+        <span class="mc-badge">ARTÍSTICO</span>
+      </div>
+      <div class="model-card" onclick="selectModel('modelscope',this)">
+        <div class="mc-name">ModelScope 1.7B</div>
+        <div class="mc-desc">Modelo original da Alibaba DAMO Academy.</div>
+        <span class="mc-badge">CLÁSSICO</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="history-section" id="historySection" style="display:none">
+    <div class="history-title">
+      HISTÓRICO
+      <button class="clear-history" onclick="clearHistory()">Limpar tudo</button>
+    </div>
+    <div class="output-grid" id="historyGrid"></div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════
+// CONFIG & STATE
+// ═══════════════════════════════════════
+const MODELS = {
+  zeroscope: {
+    id: 'cerspense/zeroscope_v2_576w',
+    name: 'ZeroScope v2',
+    type: 'video'
+  },
+  animatediff: {
+    id: 'ByteDance/AnimateDiff-Lightning',
+    name: 'AnimateDiff Lightning',
+    type: 'video'
+  },
+  modelscope: {
+    id: 'damo-vilab/text-to-video-ms-1.7b',
+    name: 'ModelScope',
+    type: 'video'
+  }
+};
+
+let currentModel = 'zeroscope';
+let isGenerating = false;
+let history = JSON.parse(localStorage.getItem('auriel_video_history') || '[]');
+
+// Load saved token
+window.addEventListener('DOMContentLoaded', () => {
+  const saved = localStorage.getItem('auriel_hf_token');
+  if (saved) document.getElementById('hfToken').value = saved;
+  renderHistory();
+});
+
+// ═══════════════════════════════════════
+// MODEL SELECTION
+// ═══════════════════════════════════════
+function selectModel(key, card) {
+  currentModel = key;
+  document.querySelectorAll('.model-card').forEach(c => c.classList.remove('active'));
+  card.classList.add('active');
+  document.getElementById('modelSelect').value = key;
+  document.getElementById('headerModel').value = key;
+}
+
+function syncModel() {
+  const val = event.target.value;
+  currentModel = val;
+  document.getElementById('modelSelect').value = val;
+  document.getElementById('headerModel').value = val;
+  document.querySelectorAll('.model-card').forEach(c => c.classList.remove('active'));
+}
+
+// ═══════════════════════════════════════
+// TOKEN
+// ═══════════════════════════════════════
+function saveToken() {
+  const t = document.getElementById('hfToken').value.trim();
+  if (t) localStorage.setItem('auriel_hf_token', t);
+}
+
+async function testToken() {
+  const token = document.getElementById('hfToken').value.trim();
+  if (!token) { showToast('Cola o token primeiro', 'error'); return; }
+  try {
+    const r = await fetch('https://huggingface.co/api/whoami-v2', {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    if (r.ok) {
+      const d = await r.json();
+      showToast(`✓ Token válido — ${d.name}`, 'success');
+      localStorage.setItem('auriel_hf_token', token);
+    } else {
+      showToast('Token inválido', 'error');
+    }
+  } catch { showToast('Erro ao verificar token', 'error'); }
+}
+
+// ═══════════════════════════════════════
+// GENERATE VIDEO
+// ═══════════════════════════════════════
+async function generateVideo() {
+  if (isGenerating) return;
+
+  const token = localStorage.getItem('auriel_hf_token') || document.getElementById('hfToken').value.trim();
+  const prompt = document.getElementById('prompt').value.trim();
+  const negPrompt = document.getElementById('negPrompt').value.trim();
+  const numFrames = parseInt(document.getElementById('numFrames').value);
+  const numSteps = parseInt(document.getElementById('numSteps').value);
+
+  if (!token) { showToast('Cola o teu token HuggingFace', 'error'); return; }
+  if (!prompt) { showToast('Escreve um prompt primeiro', 'error'); return; }
+
+  isGenerating = true;
+  setLoading(true);
+  clearError();
+
+  const model = MODELS[currentModel];
+  const cardId = Date.now().toString();
+
+  // Add loading card
+  showOutputSection();
+  addVideoCard(cardId, prompt, null, true);
+
+  const steps = [
+    'A processar o teu prompt...',
+    'A carregar o modelo de IA...',
+    'A gerar os frames do vídeo...',
+    'A compilar o vídeo...',
+    'Quase pronto...'
+  ];
+  let stepIdx = 0;
+  const stepInterval = setInterval(() => {
+    if (stepIdx < steps.length - 1) {
+      stepIdx++;
+      setProgressText(steps[stepIdx]);
+      setProgress((stepIdx / steps.length) * 80);
+    }
+  }, 4000);
+
+  try {
+    const payload = {
+      inputs: prompt,
+      parameters: {
+        negative_prompt: negPrompt || 'blurry, distorted, low quality, watermark',
+        num_frames: numFrames,
+        num_inference_steps: numSteps,
+      }
+    };
+
+    const response = await fetch(
+      `https://api-inference.huggingface.co/models/${model.id}`,
+      {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          'x-wait-for-model': 'true'
+        },
+        body: JSON.stringify(payload)
+      }
+    );
+
+    clearInterval(stepInterval);
+
+    if (!response.ok) {
+      const errText = await response.text();
+      let errMsg = `Erro ${response.status}`;
+      try {
+        const errJson = JSON.parse(errText);
+        errMsg = errJson.error || errMsg;
+        if (errJson.estimated_time) errMsg += ` — modelo a carregar, tenta em ${Math.ceil(errJson.estimated_time)}s`;
+      } catch {}
+      throw new Error(errMsg);
+    }
+
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+
+    setProgress(100);
+    setProgressText('Vídeo pronto!');
+
+    // Update card with video
+    updateVideoCard(cardId, url, blob.type);
+
+    // Save to history
+    const entry = {
+      id: cardId,
+      prompt,
+      model: model.name,
+      timestamp: new Date().toISOString(),
+      blobType: blob.type
+    };
+    history.unshift(entry);
+    history = history.slice(0, 20);
+    localStorage.setItem('auriel_video_history', JSON.stringify(history));
+
+    showToast('✓ Vídeo gerado com sucesso!', 'success');
+
+  } catch (err) {
+    clearInterval(stepInterval);
+    removeVideoCard(cardId);
+    showError(err.message);
+    showToast('Erro ao gerar vídeo', 'error');
+  } finally {
+    isGenerating = false;
+    setLoading(false);
+    setTimeout(() => {
+      document.getElementById('progressWrap').classList.remove('visible');
+    }, 2000);
+  }
+}
+
+// ═══════════════════════════════════════
+// UI HELPERS
+// ═══════════════════════════════════════
+function setLoading(val) {
+  const btn = document.getElementById('generateBtn');
+  const pw = document.getElementById('progressWrap');
+  btn.disabled = val;
+  btn.textContent = val ? '⏳ A GERAR...' : '▶ GERAR VÍDEO';
+  btn.classList.toggle('loading', val);
+  pw.classList.toggle('visible', val);
+  if (val) setProgress(5);
+}
+
+function setProgress(pct) {
+  document.getElementById('progressBar').style.width = pct + '%';
+}
+
+function setProgressText(txt) {
+  document.getElementById('progressText').textContent = txt;
+}
+
+function showOutputSection() {
+  document.getElementById('outputSection').style.display = 'block';
+}
+
+function clearError() {
+  document.getElementById('errorBox').innerHTML = '';
+}
+
+function showError(msg) {
+  document.getElementById('errorBox').innerHTML = `
+    <div class="error-card">
+      <span>⚠</span>
+      <div>
+        <strong>Erro ao gerar vídeo</strong><br>
+        <span style="font-size:11px;opacity:0.8">${msg}</span><br>
+        <span style="font-size:10px;opacity:0.6;margin-top:4px;display:block">
+          💡 Se o modelo está a carregar, aguarda 30-60s e tenta novamente.
+        </span>
+      </div>
+    </div>`;
+}
+
+function addVideoCard(id, prompt, videoUrl, loading) {
+  const grid = document.getElementById('outputGrid');
+  const card = document.createElement('div');
+  card.className = 'video-card';
+  card.id = `card-${id}`;
+  card.innerHTML = `
+    <div class="video-wrap">
+      ${loading ? `
+        <div class="video-loading" id="loading-${id}">
+          <div class="big-spinner"></div>
+          <p>A gerar o teu vídeo...</p>
+          <span class="step">Modelo: ${MODELS[currentModel].name}</span>
+        </div>` : ''}
+      ${videoUrl ? `<video src="${videoUrl}" controls autoplay loop muted playsinline></video>` : ''}
+    </div>
+    <div class="video-info">
+      <div class="video-prompt">${escHtml(prompt)}</div>
+      <div class="video-meta">
+        <span>${MODELS[currentModel].name} · Agora</span>
+        <div class="video-actions">
+          ${videoUrl ? `<a class="v-btn" href="${videoUrl}" download="auriel-video-${id}.mp4">⬇ Download</a>` : ''}
+        </div>
+      </div>
+    </div>`;
+  grid.insertBefore(card, grid.firstChild);
+}
+
+function updateVideoCard(id, videoUrl, mimeType) {
+  const card = document.getElementById(`card-${id}`);
+  if (!card) return;
+  const loading = document.getElementById(`loading-${id}`);
+  if (loading) loading.remove();
+  const wrap = card.querySelector('.video-wrap');
+  const video = document.createElement('video');
+  video.src = videoUrl;
+  video.controls = true;
+  video.autoplay = true;
+  video.loop = true;
+  video.muted = true;
+  video.setAttribute('playsinline', '');
+  wrap.appendChild(video);
+  const actions = card.querySelector('.video-actions');
+  if (actions) {
+    const ext = mimeType?.includes('gif') ? 'gif' : 'mp4';
+    actions.innerHTML = `<a class="v-btn" href="${videoUrl}" download="auriel-video-${id}.${ext}">⬇ Download</a>`;
+  }
+}
+
+function removeVideoCard(id) {
+  document.getElementById(`card-${id}`)?.remove();
+}
+
+function renderHistory() {
+  if (!history.length) return;
+  document.getElementById('historySection').style.display = 'block';
+  const grid = document.getElementById('historyGrid');
+  grid.innerHTML = history.map(h => `
+    <div class="video-card">
+      <div class="video-wrap">
+        <div class="video-placeholder">
+          <div class="icon">🎬</div>
+          <span>${h.model}</span>
+        </div>
+      </div>
+      <div class="video-info">
+        <div class="video-prompt">${escHtml(h.prompt)}</div>
+        <div class="video-meta">
+          <span>${h.model} · ${new Date(h.timestamp).toLocaleDateString('pt-PT')}</span>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function clearHistory() {
+  history = [];
+  localStorage.removeItem('auriel_video_history');
+  document.getElementById('historySection').style.display = 'none';
+  showToast('Histórico limpo', 'success');
+}
+
+function showToast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = `toast ${type} show`;
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+</script>
+</body>
+</html>
